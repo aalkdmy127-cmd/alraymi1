@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الريمي للأكلات الشعبية - النسخة الشاملة</title>
+    <style>
+        :root {
+            --primary: #5d4037;
+            --accent: #c62828;
+            --gold: #b8860b;
+            --bg: #fffbf2;
+            --success: #2e7d32;
+            --shadow: 5px 5px 15px #d1d1d1, -5px -5px 15px #ffffff;
+            --btn-grad: linear-gradient(145deg, #ffffff, #f0f0f0);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { background-color: var(--bg); height: 100vh; overflow: hidden; color: #333; }
+
+        /* شاشة الدخول */
+        #login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url('https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1000&q=80');
+            background-size: cover; display: flex; align-items: center; justify-content: center; z-index: 9999;
+        }
+        .login-card { background: white; padding: 40px; border-radius: 30px; width: 380px; text-align: center; border: 4px solid var(--gold); }
+
+        /* الهيكل */
+        #main-system { display: none; flex-direction: column; height: 100vh; }
+        .navbar { background: var(--primary); color: white; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 5px solid var(--gold); }
+        .btn-nav { background: rgba(255,255,255,0.1); border: 1px solid var(--gold); color: white; padding: 10px 20px; border-radius: 12px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+
+        .container { padding: 25px; flex: 1; overflow-y: auto; }
+        .section { display: none; }
+        .active { display: block; }
+
+        /* الكاشير - الأزرار */
+        .pos-container { display: grid; grid-template-columns: 1fr 380px; gap: 20px; height: 80vh; }
+        .items-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 18px; overflow-y: auto; padding: 10px; }
+        .food-item { 
+            background: var(--btn-grad); aspect-ratio: 1/1; border-radius: 25px; display: flex; flex-direction: column; 
+            justify-content: center; align-items: center; cursor: pointer; border: 1px solid rgba(0,0,0,0.05); 
+            box-shadow: var(--shadow); transition: 0.3s; padding: 15px; text-align: center;
+        }
+        .food-item h4 { color: var(--primary); font-size: 1.1rem; margin-bottom: 8px; font-weight: 800; }
+        .food-item b { color: white; background: var(--accent); padding: 4px 12px; border-radius: 50px; font-size: 0.9rem; }
+
+        /* سلة الطلبات */
+        .checkout-panel { background: white; padding: 25px; border-radius: 30px; border: 2px solid var(--primary); display: flex; flex-direction: column; }
+        .total-box { font-size: 2.3rem; font-weight: 900; text-align: center; padding: 15px; background: #fff9e6; border-radius: 20px; color: var(--primary); border: 3px dashed var(--gold); }
+
+        /* الجداول */
+        .clean-table { width: 100%; border-collapse: collapse; background: white; border-radius: 20px; overflow: hidden; margin-top: 15px; }
+        .clean-table th { background: var(--primary); color: white; padding: 15px; }
+        .clean-table td { padding: 12px; border-bottom: 1px solid #eee; text-align: center; font-weight: bold; }
+
+        /* النوافذ */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; backdrop-filter: blur(8px); z-index: 10000; }
+        .modal-content { background: white; padding: 35px; border-radius: 30px; width: 95%; max-width: 850px; border: 4px solid var(--gold); }
+
+        /* الطباعة */
+        #print-area, #print-salary-area { display: none; }
+        @media print {
+            body * { visibility: hidden; }
+            #print-area, #print-area *, #print-salary-area, #print-salary-area * { visibility: visible; }
+            #print-area, #print-salary-area { display: block; position: absolute; left: 0; top: 0; width: 100%; text-align: center; padding: 20px; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-card">
+            <h1 style="color:var(--primary)">الريمي للأكلات الشعبية</h1>
+            <input type="password" id="main-pass" placeholder="رمز الدخول" style="width:100%; padding:15px; margin:20px 0; border-radius:12px; text-align:center;">
+            <button onclick="handleLogin()" style="width:100%; padding:15px; background:var(--primary); color:white; border-radius:15px; cursor:pointer; font-weight:bold;">دخول</button>
+        </div>
+    </div>
+
+    <div id="print-area">
+        <h1>الريمي للأكلات الشعبية</h1>
+        <p id="p-date"></p>
+        <table style="width:100%; margin:20px 0; border-collapse: collapse; text-align: right;">
+            <thead><tr style="border-bottom: 2px solid #000;"><th>الصنف</th><th>السعر</th></tr></thead>
+            <tbody id="p-items"></tbody>
+        </table>
+        <h2 style="text-align: left;">المجموع: <span id="p-total"></span> ر.س</h2>
+    </div>
+
+    <div id="print-salary-area">
+        <h1>مسير رواتب موظفي الريمي</h1>
+        <p id="ps-date"></p>
+        <table border="1" style="width:100%; border-collapse: collapse; margin-top:20px;">
+            <thead><tr><th>الموظف</th><th>اليومية</th><th>الأيام</th><th>الخصم</th><th>الصافي</th><th>التوقيع</th></tr></thead>
+            <tbody id="ps-items"></tbody>
+        </table>
+    </div>
+
+    <div id="main-system">
+        <div class="navbar">
+            <div style="font-size:1.5rem; font-weight:900;">الـريمي للأكلات الشـعبية</div>
+            <div>
+                <button class="btn-nav" onclick="showSection('pos-sec')">🛒 الكاشير</button>
+                <button class="btn-nav" onclick="showSection('menu-sec')">📜 المنيو</button>
+                <button class="btn-nav" style="color:#ffeb3b;" onclick="openAdminAuth()">🛠️ الإدارة</button>
+                <button class="btn-nav" style="background:var(--accent); border:none;" onclick="location.reload()">خروج</button>
+            </div>
+        </div>
+
+        <div class="container">
+            <div id="pos-sec" class="section active">
+                <div class="pos-container">
+                    <div id="pos-grid" class="items-wall"></div>
+                    <div class="checkout-panel">
+                        <h3 style="text-align:center;">الفاتورة</h3>
+                        <div id="cart-list" style="flex:1; overflow-y:auto; margin:10px 0;"></div>
+                        <div class="total-box" id="total-val">0.00 ر.س</div>
+                        <button onclick="finishAndPrint()" style="background:var(--success); color:white; border:none; padding:22px; border-radius:20px; cursor:pointer; font-weight:bold; font-size:1.3rem; margin-top:10px;">إتمام وطباعة 🖨️</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="menu-sec" class="section">
+                <h2>📜 إدارة الأصناف</h2>
+                <div style="background:white; padding:20px; border-radius:20px; display:flex; gap:15px; margin:20px 0;">
+                    <input type="text" id="new-name" placeholder="اسم الوجبة" style="flex:2; padding:12px;">
+                    <input type="number" id="new-price" placeholder="السعر" style="flex:1; padding:12px;">
+                    <button onclick="addItem()" style="background:var(--primary); color:white; padding:0 30px; border-radius:10px; cursor:pointer;">+ إضافة</button>
+                </div>
+                <table class="clean-table">
+                    <thead><tr><th>الوجبة</th><th>السعر</th><th>إجراء</th></tr></thead>
+                    <tbody id="menu-table"></tbody>
+                </table>
+            </div>
+
+            <div id="admin-sec" class="section">
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap:25px; margin-top:20px;">
+                    <div style="background:white; padding:40px; border-radius:30px; text-align:center; cursor:pointer;" onclick="renderSalaries(); document.getElementById('salary-modal').style.display='flex'">
+                        <span style="font-size:3.5rem;">💸</span><h3>الرواتب</h3>
+                    </div>
+                    <div style="background:white; padding:40px; border-radius:30px; text-align:center; cursor:pointer;" onclick="renderStock(); document.getElementById('stock-modal').style.display='flex'">
+                        <span style="font-size:3.5rem;">📦</span><h3>المشتريات</h3>
+                    </div>
+                    <div style="background:white; padding:40px; border-radius:30px; text-align:center; border:2px solid var(--success);">
+                        <h3>مبيعات اليوم</h3>
+                        <p id="sales-stat" style="font-size:2.2rem; font-weight:bold; color:var(--success);">0.00 ر.س</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="edit-modal" class="modal">
+        <div class="modal-content" style="max-width: 400px; text-align: center;">
+            <h2 style="margin-bottom:15px;">✏️ تعديل صنف</h2>
+            <input type="text" id="edit-name" style="width:100%; margin-bottom:10px; padding:12px;">
+            <input type="number" id="edit-price" style="width:100%; margin-bottom:15px; padding:12px;">
+            <button onclick="saveEdits()" style="width:100%; padding:15px; background:var(--success); color:white; border-radius:12px; cursor:pointer;">حفظ التعديل</button>
+            <button onclick="closeModal('edit-modal')" style="margin-top:10px; border:none; background:none; color:gray; cursor:pointer;">إلغاء</button>
+        </div>
+    </div>
+
+    <div id="salary-modal" class="modal">
+        <div class="modal-content">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <h2>💸 مسير الرواتب</h2>
+                <div>
+                    <button onclick="printSalaries()" style="background:#455a64; color:white; padding:10px 15px; border-radius:10px; border:none; cursor:pointer; margin-left:5px;">🖨️ طباعة المسير</button>
+                    <button onclick="addEmpPrompt()" style="background:var(--primary); color:white; padding:10px 15px; border-radius:10px; border:none; cursor:pointer;">+ إضافة موظف</button>
+                </div>
+            </div>
+            <table class="clean-table">
+                <thead><tr><th>الموظف</th><th>اليومية</th><th>الأيام</th><th>الخصم</th><th>الصافي</th><th>إجراء</th></tr></thead>
+                <tbody id="salary-table-body"></tbody>
+            </table>
+            <button onclick="closeModal('salary-modal')" style="margin-top:20px; padding:10px 20px;">إغلاق</button>
+        </div>
+    </div>
+
+    <div id="stock-modal" class="modal">
+        <div class="modal-content">
+            <h2>📦 سجل المشتريات</h2>
+            <div style="display:flex; gap:10px; margin:20px 0;">
+                <input type="text" id="s-name" placeholder="البيان" style="flex:2; padding:10px;">
+                <input type="number" id="s-price" placeholder="المبلغ" style="flex:1; padding:10px;">
+                <button onclick="addStock()" style="background:var(--success); color:white; padding:0 20px; border-radius:10px;">حفظ</button>
+            </div>
+            <table class="clean-table">
+                <thead><tr><th>البيان</th><th>المبلغ</th><th>التاريخ</th><th>حذف</th></tr></thead>
+                <tbody id="stock-table-body"></tbody>
+            </table>
+            <button onclick="closeModal('stock-modal')" style="margin-top:20px;">إغلاق</button>
+        </div>
+    </div>
+
+    <div id="admin-auth" class="modal">
+        <div class="modal-content" style="max-width:380px; text-align:center;">
+            <h3>🔐 رمز المشرف</h3>
+            <input type="password" id="admin-pass" style="width:100%; margin:20px 0; font-size:1.5rem; text-align:center;">
+            <button onclick="checkAdmin()" style="width:100%; padding:15px; background:var(--primary); color:white; border-radius:12px;">دخول</button>
+        </div>
+    </div>
+
+    <script>
+        let menu = JSON.parse(localStorage.getItem('R_Menu_V6')) || [{id:1, name:'مندي لحم', price:65}];
+        let emps = JSON.parse(localStorage.getItem('R_Emps_V6')) || [];
+        let stocks = JSON.parse(localStorage.getItem('R_Stocks_V6')) || [];
+        let cart = []; let dailyTotal = 0; let editId = null;
+
+        function handleLogin() {
+            if(document.getElementById('main-pass').value.toUpperCase() === 'A') {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('main-system').style.display = 'flex';
+                render();
+            }
+        }
+
+        function showSection(id) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function openAdminAuth() { document.getElementById('admin-pass').value=""; document.getElementById('admin-auth').style.display='flex'; }
+        function checkAdmin() {
+            if(document.getElementById('admin-pass').value === '2006') {
+                closeModal('admin-auth'); showSection('admin-sec');
+            } else alert("خطأ");
+        }
+
+        function render() {
+            document.getElementById('pos-grid').innerHTML = menu.map(m => `
+                <div class="food-item" onclick="addToCart(${m.id})">
+                    <h4>${m.name}</h4>
+                    <b>${m.price} ر.س</b>
+                </div>
+            `).join('');
+
+            document.getElementById('menu-table').innerHTML = menu.map(m => `
+                <tr><td>${m.name}</td><td>${m.price} ر.س</td><td>
+                <button onclick="openEdit(${m.id})" style="color:blue; border:none; background:none; cursor:pointer; margin-left:10px;">✏️ تعديل</button>
+                <button onclick="delItem(${m.id})" style="color:red; border:none; background:none; cursor:pointer;">🗑️ حذف</button></td></tr>
+            `).join('');
+        }
+
+        function openEdit(id) {
+            editId = id;
+            let item = menu.find(i => i.id === id);
+            document.getElementById('edit-name').value = item.name;
+            document.getElementById('edit-price').value = item.price;
+            document.getElementById('edit-modal').style.display = 'flex';
+        }
+
+        function saveEdits() {
+            let item = menu.find(i => i.id === editId);
+            item.name = document.getElementById('edit-name').value;
+            item.price = parseFloat(document.getElementById('edit-price').value);
+            save(); closeModal('edit-modal'); render();
+        }
+
+        function addToCart(id) { cart.push(menu.find(m => m.id === id)); renderCart(); }
+        function renderCart() {
+            document.getElementById('cart-list').innerHTML = cart.map((c, i) => `
+                <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #f9f9f9; font-weight:bold;">
+                    ${c.name} <span>${c.price} <button onclick="cart.splice(${i},1);renderCart()" style="color:red; border:none; background:none;">❌</button></span>
+                </div>
+            `).join('');
+            document.getElementById('total-val').innerText = cart.reduce((s, c) => s + c.price, 0).toFixed(2) + " ر.س";
+        }
+
+        function finishAndPrint() {
+            if(cart.length === 0) return;
+            let total = cart.reduce((s, c) => s + c.price, 0);
+            document.getElementById('p-date').innerText = "التاريخ: " + new Date().toLocaleString('ar-SA');
+            document.getElementById('p-items').innerHTML = cart.map(c => `<tr><td>${c.name}</td><td>${c.price}</td></tr>`).join('');
+            document.getElementById('p-total').innerText = total.toFixed(2);
+            dailyTotal += total;
+            document.getElementById('sales-stat').innerText = dailyTotal.toFixed(2) + " ر.س";
+            window.print();
+            cart = []; renderCart();
+        }
+
+        function printSalaries() {
+            document.getElementById('ps-date').innerText = "تاريخ الاستخراج: " + new Date().toLocaleDateString('ar-SA');
+            document.getElementById('ps-items').innerHTML = emps.map(e => `
+                <tr><td>${e.name}</td><td>${e.dp}</td><td>${e.days}</td><td>${e.disc}</td><td>${(e.dp*e.days)-e.disc}</td><td></td></tr>
+            `).join('');
+            window.print();
+        }
+
+        function renderSalaries() {
+            document.getElementById('salary-table-body').innerHTML = emps.map((e, i) => `
+                <tr><td>${e.name}</td><td>${e.dp}</td><td>${e.days}</td><td>${e.disc}</td><td>${(e.dp*e.days)-e.disc}</td>
+                <td><button onclick="emps.splice(${i},1);save();renderSalaries()" style="color:red; border:none; background:none;">❌</button></td></tr>
+            `).join('');
+        }
+
+        function addEmpPrompt() {
+            let n = prompt("الاسم:"); let dp = prompt("اليومية:"); let d = prompt("عدد الأيام:"); let s = prompt("الخصم:");
+            if(n) { emps.push({name:n, dp:parseFloat(dp)||0, days:parseFloat(d)||0, disc:parseFloat(s)||0}); save(); renderSalaries(); }
+        }
+
+        function renderStock() {
+            document.getElementById('stock-table-body').innerHTML = stocks.map((s, i) => `
+                <tr><td>${s.name}</td><td>${s.price}</td><td>${s.date}</td>
+                <td><button onclick="stocks.splice(${i},1);save();renderStock()" style="color:red; border:none; background:none;">🗑️</button></td></tr>
+            `).join('');
+        }
+
+        function addStock() {
+            let n = document.getElementById('s-name').value; let p = document.getElementById('s-price').value;
+            if(n && p) { stocks.push({name:n, price:parseFloat(p), date: new Date().toLocaleDateString('ar-SA')}); save(); renderStock(); }
+        }
+
+        function addItem() {
+            let n = document.getElementById('new-name').value; let p = document.getElementById('new-price').value;
+            if(n && p) { menu.push({id:Date.now(), name:n, price:parseFloat(p)}); save(); render(); }
+        }
+
+        function delItem(id) { if(confirm("حذف؟")) { menu = menu.filter(m => m.id !== id); save(); render(); } }
+        function save() {
+            localStorage.setItem('R_Menu_V6', JSON.stringify(menu));
+            localStorage.setItem('R_Emps_V6', JSON.stringify(emps));
+            localStorage.setItem('R_Stocks_V6', JSON.stringify(stocks));
+        }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        render();
+    </script>
+</body>
+</html>
